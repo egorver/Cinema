@@ -7,7 +7,7 @@
 - Один пользовательский фасад `/cinema` с режимами `setup`, `sources`, `preferences`, `scan`, `review`, `status`.
 - Вызов без аргументов = полный прогон (`scan` → отчёт).
 - Фасад — тонкий оркестратор; внутренние skills пользователем не вызываются.
-- Управление источниками — добавление, анализ структуры, создание адаптера, удаление и показ списков — выделяется в отдельный внутренний skill `cinema-manage`; разработка вынесена в тикет 11. До него режим `sources` фасада обслуживает `cinema-crawl`.
+- Управление источниками — добавление, анализ структуры, создание и обновление адаптера, изменение, удаление и показ списков — выполняет отдельный внутренний skill `cinema-manage`; режим `sources` фасада вызывает его. Он же задаёт формат файла адаптера `adapters/<source>.md`.
 - Параметры у пользователя запрашивают внутренние skills: они спрашивают, что изменить, предлагают варианты и значение по умолчанию; фасад не требует знания ключей конфигов.
 
 ## Конвейер
@@ -20,7 +20,7 @@
 ## Хранилище
 
 - `config/sources.example.yaml`, `config/preferences.example.yaml` — версионируемые шаблоны конфигов.
-- `config/sources.yaml` — источники, разделы, `interesting`, `maxPages`, `maxNesting`; создаётся пользователем из шаблона, не версионируется.
+- `config/sources.yaml` — источники, разделы, `interesting`, `maxPages`, `maxNesting`; создаётся `cinema-manage` при добавлении первого Source по его адресу, не версионируется.
 - `config/preferences.yaml` — жанры «за/против», `highlightRating`, `ratingWeight`, `minYear`, награды, персоны «за/против», веса, `minQuality`; создаётся пользователем из шаблона, не версионируется.
 - `state/` — дата и глубина последнего обхода, обработанные Work со статусом и причиной, отклонённые релизы по URL; не версионируется.
 - `state/reviews.json` — append-only: Work, `verdict`, reason-метки, свободный текст впечатления, дата просмотра, необязательная оценка; не версионируется.
@@ -57,6 +57,7 @@
 .opencode/skills/
 ├── cinema/SKILL.md                  # фасад /cinema
 ├── cinema-crawl/SKILL.md
+├── cinema-manage/SKILL.md
 ├── cinema-imdb/SKILL.md
 ├── cinema-triage/SKILL.md
 ├── cinema-rank/SKILL.md
@@ -68,7 +69,7 @@ config/
 └── preferences.yaml           # локально, не в Git
 state/                         # локально, не в Git
 reports/                       # локально, не в Git
-adapters/<source>.md           # версионируется
+adapters/<source>.md           # версионируется, создаётся cinema-manage
 .scratch/cinema-skills/        # spec и тикеты
 docs/adr/                      # принятые решения
 ```

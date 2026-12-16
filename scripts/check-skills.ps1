@@ -5,6 +5,7 @@ $facadePath = Join-Path $root '.opencode/skills/cinema/SKILL.md'
 $specPath = Join-Path $root '.scratch/cinema-skills/spec.md'
 $issuesPath = Join-Path $root '.scratch/cinema-skills/issues'
 $crawlSkillPath = Join-Path $root '.opencode/skills/cinema-crawl/SKILL.md'
+$manageSkillPath = Join-Path $root '.opencode/skills/cinema-manage/SKILL.md'
 $sourcesExamplePath = Join-Path $root 'config/sources.example.yaml'
 $adaptersPath = Join-Path $root 'adapters'
 
@@ -42,6 +43,7 @@ Assert-Check 'Spec exists' (Test-Path $specPath)
 Assert-Check 'Issues directory exists' (Test-Path $issuesPath)
 
 Assert-InternalSkill 'Internal cinema-crawl skill is present and model-invoked' $crawlSkillPath 'cinema-crawl'
+Assert-InternalSkill 'Internal cinema-manage skill is present and model-invoked' $manageSkillPath 'cinema-manage'
 
 $sourcesExample = if (Test-Path $sourcesExamplePath) { Get-Content -Raw -Encoding UTF8 $sourcesExamplePath } else { '' }
 $sourceKeys = @('sources:', 'id:', 'url:', 'sections:', 'interesting:', 'interesting: true', 'maxPages:', 'maxNesting:')
@@ -61,10 +63,29 @@ if (-not ((Test-Path $facadePath) -and (Test-Path $specPath))) {
 
 $facade = Get-Content -Raw -Encoding UTF8 $facadePath
 $spec = Get-Content -Raw -Encoding UTF8 $specPath
+$manage = if (Test-Path $manageSkillPath) { Get-Content -Raw -Encoding UTF8 $manageSkillPath } else { '' }
 $docs = @($facade, $spec)
 Get-ChildItem -File -Filter '*.md' $issuesPath | ForEach-Object { $docs += Get-Content -Raw -Encoding UTF8 $_.FullName }
 
 Assert-Check 'Facade frontmatter' ($facade.Contains('name: cinema') -and $facade.Contains('disable-model-invocation: true'))
+
+$facadeSources = [regex]::Match($facade, '(?ms)^## `sources`[ \t]*\r?\n(.*?)(?=^## )').Groups[1].Value
+Assert-Check 'Facade sources mode calls cinema-manage' (
+    $facadeSources.Contains('`cinema-manage`') -and (-not $facadeSources.Contains('`cinema-crawl`'))
+)
+
+$crawl = if (Test-Path $crawlSkillPath) { Get-Content -Raw -Encoding UTF8 $crawlSkillPath } else { '' }
+Assert-Check 'Cinema-crawl keeps only crawling' (
+    (-not [regex]::IsMatch($crawl, '(?m)^## Режим `sources`')) -and
+    (-not $crawl.Contains('настраивает источники')) -and
+    (-not $crawl.Contains('создай его копией'))
+)
+
+Assert-Check 'Cinema-manage defines adapter format and owns config' (
+    $manage.Contains('adapters/<source>.md') -and
+    $manage.Contains('resolutionTokens') -and
+    $manage.Contains('config/sources.yaml')
+)
 
 $modes = @('`setup`', '`sources`', '`preferences`', '`scan`', '`review`', '`status`')
 Assert-ContainsAll 'All six modes' $facade $modes

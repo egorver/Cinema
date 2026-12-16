@@ -12,7 +12,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 
 ## When the work is committed
 
-Set `Status: done` in the issue file after the change is committed. Only the status line near the top changes; the `## Comments` history stays in place.
+Set `Status: done` in the issue file **before** committing the change. This is mandatory: the status line must change in the same commit as the change, never in a separate commit afterwards. Only the status line near the top changes; the `## Comments` history stays in place.
 
 ## When a skill says "publish to the issue tracker"
 
