@@ -20,7 +20,7 @@
 ## Хранилище
 
 - `config/sources.example.yaml`, `config/preferences.example.yaml` — версионируемые шаблоны конфигов.
-- `config/sources.yaml` — источники, разделы, `interesting`, `maxPages`, `maxNesting`; создаётся `cinema-manage` при добавлении первого Source по его адресу, не версионируется.
+- `config/sources.yaml` — источники, разделы, `maxPages`, `maxNesting`; все внесённые разделы считаются наблюдаемыми. Создаётся `cinema-manage` при добавлении первого Source по его адресу, не версионируется.
 - `config/preferences.yaml` — жанры «за/против», `highlightRating`, `ratingWeight`, `minYear`, награды, персоны «за/против», веса, `minQuality`; создаётся пользователем из шаблона, не версионируется.
 - `state/` — дата и глубина последнего обхода, обработанные Work со статусом и причиной, отклонённые релизы по URL; не версионируется.
 - `state/reviews.json` — append-only: Work, `verdict`, reason-метки, свободный текст впечатления, дата просмотра, необязательная оценка; не версионируется.

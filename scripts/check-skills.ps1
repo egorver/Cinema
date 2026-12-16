@@ -46,8 +46,9 @@ Assert-InternalSkill 'Internal cinema-crawl skill is present and model-invoked' 
 Assert-InternalSkill 'Internal cinema-manage skill is present and model-invoked' $manageSkillPath 'cinema-manage'
 
 $sourcesExample = if (Test-Path $sourcesExamplePath) { Get-Content -Raw -Encoding UTF8 $sourcesExamplePath } else { '' }
-$sourceKeys = @('sources:', 'id:', 'url:', 'sections:', 'interesting:', 'interesting: true', 'maxPages:', 'maxNesting:')
-Assert-ContainsAll 'Sources template declares sections with interesting/maxPages/maxNesting' $sourcesExample $sourceKeys
+$sourceKeys = @('sources:', 'id:', 'url:', 'sections:', 'maxPages:', 'maxNesting:')
+Assert-ContainsAll 'Sources template declares sections with maxPages/maxNesting' $sourcesExample $sourceKeys
+Assert-Check 'Sources template has no interesting flag' (-not $sourcesExample.Contains('interesting'))
 
 $adapters = @(if (Test-Path $adaptersPath) { Get-ChildItem -File -Filter '*.md' $adaptersPath } else { @() })
 $adapterKeys = @('name', 'url', 'page', 'resolutionTokens')
@@ -75,6 +76,9 @@ Assert-Check 'Facade sources mode calls cinema-manage' (
 )
 
 $crawl = if (Test-Path $crawlSkillPath) { Get-Content -Raw -Encoding UTF8 $crawlSkillPath } else { '' }
+Assert-Check 'Skills do not use the interesting flag' (
+    (-not $crawl.Contains('interesting')) -and (-not $manage.Contains('interesting'))
+)
 Assert-Check 'Cinema-crawl keeps only crawling' (
     (-not [regex]::IsMatch($crawl, '(?m)^## Режим `sources`')) -and
     (-not $crawl.Contains('настраивает источники')) -and
@@ -95,7 +99,7 @@ $indices = @($steps | ForEach-Object { $facade.IndexOf('`' + $_ + '`') })
 Assert-Check 'Pipeline steps present' ((@($indices | Where-Object { $_ -lt 0 })).Count -eq 0)
 Assert-Check 'Pipeline order' (($indices -join ',') -eq (($indices | Sort-Object) -join ','))
 
-$names = @($docs | ForEach-Object { [regex]::Matches($_, 'cinema-[a-z-]+') } | ForEach-Object { $_.Value } | Sort-Object -Unique)
+$names = @($docs | ForEach-Object { [regex]::Matches($_, 'cinema-[a-z-]+') } | ForEach-Object { $_.Value } | Where-Object { $_ -ne 'cinema-observations' } | Sort-Object -Unique)
 Assert-Check 'Internal names are two words' ((@($names | Where-Object { $_ -notmatch '^cinema-[a-z]+$' })).Count -eq 0)
 
 $stale = @('cinema-crawl-source', 'cinema-imdb-lookup', 'cinema-release-triage', 'cinema-match-and-rank')

@@ -8,12 +8,10 @@ sources:
       - id: releases
         name: Новые релизы
         url: https://example.com/releases
-        interesting: true
         maxPages: 3
         maxNesting: 2
       - id: discussions
         name: Обсуждения
         url: https://example.com/discussions
-        interesting: false
         maxPages: 1
         maxNesting: 1

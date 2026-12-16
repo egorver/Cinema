@@ -11,7 +11,7 @@ source: example
 Для каждого раздела из `config/sources.yaml` укажите стартовый адрес и признаки списка Release на странице:
 
 - `releases`: `https://example.com/releases` — элементы списка `<указатель элемента>`; заголовок элемента даёт `name`, ссылка элемента ведёт на страницу Release.
-- `discussions`: `https://example.com/discussions` — `<указатель элемента>`; этот раздел помечен `interesting: false` и не обходится.
+- `discussions`: `https://example.com/discussions` — `<указатель элемента>`; этот раздел тоже обходится: все разделы из конфига считаются наблюдаемыми.
 
 ## Переход по страницам
 
