@@ -1,4 +1,4 @@
-# Внутренний skill `match-and-rank`
+# Внутренний skill `cinema-rank`
 
 Type: task
 Status: ready-for-agent

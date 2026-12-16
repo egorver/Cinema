@@ -1,4 +1,4 @@
-# Внутренний skill `imdb-lookup`
+# Внутренний skill `cinema-imdb`
 
 Type: task
 Status: ready-for-agent

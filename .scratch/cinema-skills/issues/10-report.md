@@ -1,4 +1,4 @@
-# Внутренний skill `report`
+# Внутренний skill `cinema-report`
 
 Type: task
 Status: ready-for-agent

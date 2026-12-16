@@ -3,7 +3,7 @@
 Type: task
 Status: ready-for-agent
 
-Реализовать файловое хранилище `state/` и внутренний skill `release-triage`.
+Реализовать файловое хранилище `state/` и внутренний skill `cinema-triage`.
 
 ## Acceptance criteria
 

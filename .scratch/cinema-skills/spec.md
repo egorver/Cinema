@@ -7,10 +7,11 @@
 - Один пользовательский фасад `/cinema` с режимами `setup`, `sources`, `preferences`, `scan`, `review`, `status`.
 - Вызов без аргументов = полный прогон (`scan` → отчёт).
 - Фасад — тонкий оркестратор; внутренние skills пользователем не вызываются.
+- Параметры у пользователя запрашивают внутренние skills: они спрашивают, что изменить, предлагают варианты и значение по умолчанию; фасад не требует знания ключей конфигов.
 
 ## Конвейер
 
-`crawl-source` → `imdb-lookup` → `release-triage` → `match-and-rank` → `report`.
+`cinema-crawl` → `cinema-imdb` → `cinema-triage` → `cinema-rank` → `cinema-report`.
 
 - Параллелен только обход источников: до 3–5 одновременно, старт в любом порядке, таймаут на источник, ошибка не прерывает прогон.
 - Остальные шаги последовательные; итоговый список сортируется детерминированно.
@@ -53,12 +54,12 @@
 
 ```text
 .opencode/skills/
-├── cinema/SKILL.md            # фасад /cinema
-├── crawl-source/SKILL.md
-├── imdb-lookup/SKILL.md
-├── release-triage/SKILL.md
-├── match-and-rank/SKILL.md
-└── report/SKILL.md
+├── cinema/SKILL.md                  # фасад /cinema
+├── cinema-crawl/SKILL.md
+├── cinema-imdb/SKILL.md
+├── cinema-triage/SKILL.md
+├── cinema-rank/SKILL.md
+└── cinema-report/SKILL.md
 config/
 ├── sources.example.yaml       # версионируется
 ├── preferences.example.yaml   # версионируется
