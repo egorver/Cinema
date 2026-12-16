@@ -17,10 +17,12 @@
 
 ## Хранилище
 
-- `config/sources.yaml` — источники, разделы, `interesting`, `maxPages`, `maxNesting`.
-- `config/preferences.yaml` — жанры «за/против», `highlightRating`, `ratingWeight`, `minYear`, награды, персоны «за/против», веса, `minQuality`.
-- `state/` — дата и глубина последнего обхода, обработанные Work со статусом и причиной, отклонённые релизы по URL.
-- `state/reviews.json` — append-only: Work, `verdict`, reason-метки, свободный текст впечатления, дата просмотра, необязательная оценка.
+- `config/sources.example.yaml`, `config/preferences.example.yaml` — версионируемые шаблоны конфигов.
+- `config/sources.yaml` — источники, разделы, `interesting`, `maxPages`, `maxNesting`; создаётся пользователем из шаблона, не версионируется.
+- `config/preferences.yaml` — жанры «за/против», `highlightRating`, `ratingWeight`, `minYear`, награды, персоны «за/против», веса, `minQuality`; создаётся пользователем из шаблона, не версионируется.
+- `state/` — дата и глубина последнего обхода, обработанные Work со статусом и причиной, отклонённые релизы по URL; не версионируется.
+- `state/reviews.json` — append-only: Work, `verdict`, reason-метки, свободный текст впечатления, дата просмотра, необязательная оценка; не версионируется.
+- `reports/` — сгенерированные отчёты; не версионируются.
 
 ## Идентичность и обход
 
@@ -46,6 +48,30 @@
 ## Отчёт
 
 `reports/YYYY-MM-DD.md`: ранжированный список с объяснением сработавших критериев, ссылками на IMDb и источник, разделами `unverified` и ошибок.
+
+## Расположение в репозитории
+
+```text
+.opencode/skills/
+├── cinema/SKILL.md            # фасад /cinema
+├── crawl-source/SKILL.md
+├── imdb-lookup/SKILL.md
+├── release-triage/SKILL.md
+├── match-and-rank/SKILL.md
+└── report/SKILL.md
+config/
+├── sources.example.yaml       # версионируется
+├── preferences.example.yaml   # версионируется
+├── sources.yaml               # локально, не в Git
+└── preferences.yaml           # локально, не в Git
+state/                         # локально, не в Git
+reports/                       # локально, не в Git
+adapters/<source>.md           # версионируется
+.scratch/cinema-skills/        # spec и тикеты
+docs/adr/                      # принятые решения
+```
+
+Skills хранятся в проектной папке `.opencode/skills/` (ADR-0001); удалённый репозиторий — голый шаблон без пользовательских настроек и состояния (ADR-0002).
 
 ## Мета-инфраструктура
 

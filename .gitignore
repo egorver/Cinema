@@ -1,0 +1,9 @@
+# User configuration
+config/*.yaml
+!config/*.example.yaml
+
+# Runtime state and generated reports
+state/*
+!state/.gitkeep
+reports/*
+!reports/.gitkeep
