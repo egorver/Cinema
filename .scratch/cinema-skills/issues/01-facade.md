@@ -1,7 +1,7 @@
 # Создать фасад `/cinema`
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 Реализовать пользовательский skill-фасад `/cinema` с режимами `setup`, `sources`, `preferences`, `scan`, `review`, `status`. Вызов без аргументов выполняет полный прогон: `scan` → отчёт.
 

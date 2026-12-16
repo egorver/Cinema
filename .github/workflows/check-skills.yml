@@ -1,0 +1,13 @@
+name: Check skills docs
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run skill checks
+        run: pwsh ./scripts/check-skills.ps1
