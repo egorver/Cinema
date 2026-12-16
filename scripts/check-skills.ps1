@@ -4,6 +4,9 @@ $root = Split-Path -Parent $PSScriptRoot
 $facadePath = Join-Path $root '.opencode/skills/cinema/SKILL.md'
 $specPath = Join-Path $root '.scratch/cinema-skills/spec.md'
 $issuesPath = Join-Path $root '.scratch/cinema-skills/issues'
+$crawlSkillPath = Join-Path $root '.opencode/skills/cinema-crawl/SKILL.md'
+$sourcesExamplePath = Join-Path $root 'config/sources.example.yaml'
+$adaptersPath = Join-Path $root 'adapters'
 
 $failures = [System.Collections.Generic.List[string]]::new()
 
@@ -17,9 +20,40 @@ function Assert-Check {
     }
 }
 
+function Assert-InternalSkill {
+    param([string]$Name, [string]$Path, [string]$SkillName)
+    $text = if (Test-Path $Path) { Get-Content -Raw -Encoding UTF8 $Path } else { '' }
+    Assert-Check $Name (
+        (Test-Path $Path) -and
+        [regex]::IsMatch($text, '(?m)^name:\s*' + $SkillName + '\s*$') -and
+        [regex]::IsMatch($text, '(?m)^description:\s*\S+') -and
+        -not [regex]::IsMatch($text, '(?m)^disable-model-invocation:\s*true')
+    )
+}
+
+function Assert-ContainsAll {
+    param([string]$Name, [string]$Text, [string[]]$Tokens)
+    $missing = @($Tokens | Where-Object { -not $Text.Contains($_) })
+    Assert-Check $Name ($missing.Count -eq 0)
+}
+
 Assert-Check 'Facade SKILL.md exists' (Test-Path $facadePath)
 Assert-Check 'Spec exists' (Test-Path $specPath)
 Assert-Check 'Issues directory exists' (Test-Path $issuesPath)
+
+Assert-InternalSkill 'Internal cinema-crawl skill is present and model-invoked' $crawlSkillPath 'cinema-crawl'
+
+$sourcesExample = if (Test-Path $sourcesExamplePath) { Get-Content -Raw -Encoding UTF8 $sourcesExamplePath } else { '' }
+$sourceKeys = @('sources:', 'id:', 'url:', 'sections:', 'interesting:', 'interesting: true', 'maxPages:', 'maxNesting:')
+Assert-ContainsAll 'Sources template declares sections with interesting/maxPages/maxNesting' $sourcesExample $sourceKeys
+
+$adapters = @(if (Test-Path $adaptersPath) { Get-ChildItem -File -Filter '*.md' $adaptersPath } else { @() })
+$adapterKeys = @('name', 'url', 'page', 'resolutionTokens')
+$incompleteAdapters = @($adapters | Where-Object {
+    $text = Get-Content -Raw -Encoding UTF8 $_.FullName
+    (@($adapterKeys | Where-Object { -not $text.Contains($_) }).Count -gt 0)
+})
+Assert-Check 'Adapters document release extraction' (($adapters.Count -gt 0) -and ($incompleteAdapters.Count -eq 0))
 
 if (-not ((Test-Path $facadePath) -and (Test-Path $specPath))) {
     exit 1
@@ -32,8 +66,8 @@ Get-ChildItem -File -Filter '*.md' $issuesPath | ForEach-Object { $docs += Get-C
 
 Assert-Check 'Facade frontmatter' ($facade.Contains('name: cinema') -and $facade.Contains('disable-model-invocation: true'))
 
-$modes = @('setup', 'sources', 'preferences', 'scan', 'review', 'status')
-Assert-Check 'All six modes' ((@($modes | Where-Object { -not $facade.Contains('`' + $_ + '`') })).Count -eq 0)
+$modes = @('`setup`', '`sources`', '`preferences`', '`scan`', '`review`', '`status`')
+Assert-ContainsAll 'All six modes' $facade $modes
 
 $steps = @('cinema-crawl', 'cinema-imdb', 'cinema-triage', 'cinema-rank', 'cinema-report')
 $indices = @($steps | ForEach-Object { $facade.IndexOf('`' + $_ + '`') })

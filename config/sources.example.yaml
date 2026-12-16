@@ -1,0 +1,19 @@
+# Шаблон источников. Скопируйте в config/sources.yaml и заполните через режим sources фасада /cinema.
+# Идентификатор источника определяет файл адаптера: adapters/<source-id>.md.
+sources:
+  - id: example
+    name: Пример источника
+    url: https://example.com
+    sections:
+      - id: releases
+        name: Новые релизы
+        url: https://example.com/releases
+        interesting: true
+        maxPages: 3
+        maxNesting: 2
+      - id: discussions
+        name: Обсуждения
+        url: https://example.com/discussions
+        interesting: false
+        maxPages: 1
+        maxNesting: 1
