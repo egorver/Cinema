@@ -1,0 +1,19 @@
+# Пример профиля предпочтений. Скопируйте в config/preferences.yaml и заполните через режим preferences фасада /cinema.
+# Значения ниже — разумные по умолчанию: подтвердите или замените их в диалоге. Подтверждённые значения переиспользуются всеми прогонами.
+# highlightRating — порог рекомендуемости: рейтинг ниже значения остаётся информацией, без веса и штрафа.
+# minQuality — порог качества для Release; шкала: 480p < 720p < 1080p < 2160p.
+genres:
+  like: []
+  dislike: []
+highlightRating: 7.0
+ratingWeight: 1.0
+minYear: 2000
+awards: []
+persons:
+  like: []
+  dislike: []
+weights:
+  genre: 1.0
+  person: 1.0
+  award: 1.0
+minQuality: 720p

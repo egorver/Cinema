@@ -7,6 +7,7 @@ $issuesPath = Join-Path $root '.scratch/cinema-skills/issues'
 $crawlSkillPath = Join-Path $root '.opencode/skills/cinema-crawl/SKILL.md'
 $manageSkillPath = Join-Path $root '.opencode/skills/cinema-manage/SKILL.md'
 $sourcesExamplePath = Join-Path $root 'config/sources.example.yaml'
+$preferencesExamplePath = Join-Path $root 'config/preferences.example.yaml'
 $adaptersPath = Join-Path $root 'adapters'
 
 $failures = [System.Collections.Generic.List[string]]::new()
@@ -50,6 +51,11 @@ $sourceKeys = @('sources:', 'id:', 'url:', 'sections:', 'maxPages:', 'maxNesting
 Assert-ContainsAll 'Sources template declares sections with maxPages/maxNesting' $sourcesExample $sourceKeys
 Assert-Check 'Sources template has no interesting flag' (-not $sourcesExample.Contains('interesting'))
 
+$preferencesExample = if (Test-Path $preferencesExamplePath) { Get-Content -Raw -Encoding UTF8 $preferencesExamplePath } else { '' }
+$preferenceKeys = @('genres:', 'like:', 'dislike:', 'highlightRating:', 'ratingWeight:', 'minYear:', 'awards:', 'persons:', 'weights:', 'minQuality:')
+Assert-ContainsAll 'Preferences template declares all profile fields' $preferencesExample $preferenceKeys
+Assert-ContainsAll 'Preferences template declares the quality scale' $preferencesExample @('480p', '720p', '1080p', '2160p')
+
 $adapters = @(if (Test-Path $adaptersPath) { Get-ChildItem -File -Filter '*.md' $adaptersPath } else { @() })
 $adapterKeys = @('name', 'url', 'page', 'resolutionTokens')
 $incompleteAdapters = @($adapters | Where-Object {
@@ -73,6 +79,19 @@ Assert-Check 'Facade frontmatter' ($facade.Contains('name: cinema') -and $facade
 $facadeSources = [regex]::Match($facade, '(?ms)^## `sources`[ \t]*\r?\n(.*?)(?=^## )').Groups[1].Value
 Assert-Check 'Facade sources mode calls cinema-manage' (
     $facadeSources.Contains('`cinema-manage`') -and (-not $facadeSources.Contains('`cinema-crawl`'))
+)
+
+$facadePreferences = [regex]::Match($facade, '(?ms)^## `preferences`[ \t]*\r?\n(.*?)(?=^## )').Groups[1].Value
+Assert-Check 'Facade preferences mode calls cinema-preferences' (
+    $facadePreferences.Contains('`cinema-preferences`') -and (-not $facadePreferences.Contains('`cinema-crawl`'))
+)
+Assert-Check 'Facade preferences mode explains highlightRating as non-rejecting' (
+    $facadePreferences.Contains('порог рекомендуемости') -and
+    $facadePreferences.Contains('не штрафуется') -and
+    $facadePreferences.Contains('не исключает')
+)
+Assert-Check 'Facade preferences mode does not require config keys' (
+    $facadePreferences.Contains('не как то, что пользователь обязан ввести')
 )
 
 $crawl = if (Test-Path $crawlSkillPath) { Get-Content -Raw -Encoding UTF8 $crawlSkillPath } else { '' }

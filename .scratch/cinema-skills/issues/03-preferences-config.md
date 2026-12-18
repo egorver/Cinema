@@ -1,7 +1,7 @@
 # Конфиг предпочтений и режим `preferences`
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 Создать `config/preferences.yaml` и интерактивный режим `preferences`.
 
