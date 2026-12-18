@@ -101,7 +101,7 @@ let waitingReported = false;
 while (Date.now() < deadline) {
   const title = await evaluate('document.title').catch(() => '');
   const state = await evaluate('document.readyState').catch(() => '');
-  if (!title.includes('Один момент') && state === 'complete') break;
+  if (!title.includes('Один момент') && (state === 'interactive' || state === 'complete')) break;
   if (!waitingReported) {
     console.error('Пройдите проверку в открытом окне браузера.');
     waitingReported = true;
