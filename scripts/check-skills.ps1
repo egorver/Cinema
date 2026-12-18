@@ -91,6 +91,31 @@ Assert-Check 'Cinema-manage defines adapter format and owns config' (
     $manage.Contains('config/sources.yaml')
 )
 
+$qualitySection = [regex]::Match($spec, '(?ms)^## Критерии[ \t]*\r?\n(.*?)(?=^## )').Groups[1].Value
+Assert-ContainsAll 'Quality criterion defines ordered scale, threshold and unverified' $qualitySection @(
+    '480p < 720p < 1080p < 2160p', 'minQuality', 'unverified'
+)
+Assert-Check 'Quality criterion reads name first and runs before IMDb' (
+    $qualitySection.Contains('сначала в названии') -and
+    $qualitySection.Contains('страницу не загружай') -and
+    $qualitySection.Contains('до запроса к IMDb') -and
+    $qualitySection.Contains('Work остаётся открытым')
+)
+Assert-Check 'Cinema-crawl skips the page when the name has a token' (
+    $crawl.Contains('480p < 720p < 1080p < 2160p') -and
+    $crawl.Contains('сначала в названии') -and
+    $crawl.Contains('страницу не читай') -and
+    $crawl.Contains('до запроса к IMDb')
+)
+Assert-Check 'Facade points to the quality criterion details' (
+    $facade.Contains('Критерий качества (разрешение)')
+)
+$tokenLookupDocs = @($manage) + @($adapters | ForEach-Object { Get-Content -Raw -Encoding UTF8 $_.FullName })
+Assert-Check 'Adapter contract reads name before page' (
+    (@($tokenLookupDocs | Where-Object { -not $_.Contains('сначала искать в `name`') })).Count -eq 0 -and
+    (@($tokenLookupDocs | Where-Object { $_.Contains('приоритет у `page`') })).Count -eq 0
+)
+
 $modes = @('`setup`', '`sources`', '`preferences`', '`scan`', '`review`', '`status`')
 Assert-ContainsAll 'All six modes' $facade $modes
 
