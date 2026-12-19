@@ -40,6 +40,20 @@ function Assert-ContainsAll {
     Assert-Check $Name ($missing.Count -eq 0)
 }
 
+function Assert-OrderedContains {
+    param([string]$Name, [string]$Text, [string[]]$Tokens)
+    $positions = @()
+    foreach ($token in $Tokens) {
+        $position = $Text.IndexOf('`' + $token + '`')
+        if ($position -lt 0) { $position = $Text.IndexOf('- ' + $token) }
+        $positions += $position
+    }
+    Assert-Check $Name (
+        (@($positions | Where-Object { $_ -lt 0 }).Count -eq 0) -and
+        (($positions -join ',') -eq (($positions | Sort-Object) -join ','))
+    )
+}
+
 Assert-Check 'Facade SKILL.md exists' (Test-Path $facadePath)
 Assert-Check 'Spec exists' (Test-Path $specPath)
 Assert-Check 'Issues directory exists' (Test-Path $issuesPath)
@@ -54,9 +68,18 @@ Assert-ContainsAll 'Sources template declares sections with maxPages/maxNesting'
 Assert-Check 'Sources template has no interesting flag' (-not $sourcesExample.Contains('interesting'))
 
 $preferencesExample = if (Test-Path $preferencesExamplePath) { Get-Content -Raw -Encoding UTF8 $preferencesExamplePath } else { '' }
-$preferenceKeys = @('genres:', 'like:', 'dislike:', 'highlightRating:', 'minYear:', 'awards:', 'persons:', 'directors:', 'actors:', 'others:', 'weights:', 'rating:', 'genre:', 'person:', 'award:', 'minQuality:')
+$qualitySet = @(
+    'CAM/TS', 'VHSRip', 'TC/SCR/R5', 'DVDRip', 'DVD',
+    'WEB/BD/WEB-DL/HDTV rip 720p', 'WEB/BD/WEB-DL/HDTV rip 1080p', 'WEB/BD/WEB-DL/HDTV rip 2160p',
+    'BD Remux 1080p', 'BD Remux 2160p', 'Blu-ray 1080p', 'Blu-ray 2160p'
+)
+$qualityDefaults = @(
+    'WEB/BD/WEB-DL/HDTV rip 720p', 'WEB/BD/WEB-DL/HDTV rip 1080p', 'WEB/BD/WEB-DL/HDTV rip 2160p'
+)
+$preferenceKeys = @('genres:', 'like:', 'dislike:', 'highlightRating:', 'minYear:', 'awards:', 'persons:', 'directors:', 'actors:', 'others:', 'weights:', 'rating:', 'genre:', 'person:', 'award:', 'allowedQualities:')
 Assert-ContainsAll 'Preferences template declares all profile fields' $preferencesExample $preferenceKeys
-Assert-ContainsAll 'Preferences template declares the quality scale' $preferencesExample @('480p', '720p', '1080p', '2160p')
+Assert-OrderedContains 'Preferences template selects the three rip qualities in order' $preferencesExample $qualityDefaults
+Assert-Check 'Preferences template drops the quality threshold' (-not $preferencesExample.Contains('minQuality'))
 Assert-Check 'Preferences template groups persons by role' (
     $preferencesExample.Contains('directors:') -and
     $preferencesExample.Contains('actors:') -and
@@ -166,6 +189,19 @@ Assert-Check 'Preferences list dialog has add, remove and return; reset only for
     $facadePreferences.Contains('четыре варианта') -and
     $facadePreferences.Contains('только для одиночных полей')
 )
+Assert-Check 'Preferences quality field uses an ordered list dialog' (
+    $preferencesSkill.Contains('| Пороги | Допустимые качества | `allowedQualities` |') -and
+    $preferencesSkill.Contains('плоский список') -and
+    $preferencesSkill.Contains('чекбокс') -and
+    $preferencesSkill.Contains('«Добавить …»') -and
+    $preferencesSkill.Contains('«Убрать …»') -and
+    $facadePreferences.Contains('плоский список')
+)
+Assert-Check 'Reset stays only on scalar fields' (
+    $preferencesSkill.Contains('— рейтинг IMDb, минимальный год, веса') -and
+    (-not $preferencesSkill.Contains('порог качества')) -and
+    (-not $facadePreferences.Contains('порог качества'))
+)
 Assert-Check 'Preferences scalar dialog drops duplicate keep option' (
     $preferencesSkill.Contains('Пункта «оставить без изменений» в диалоге нет') -and
     $facadePreferences.Contains('не добавляй «оставить без изменений»')
@@ -204,9 +240,49 @@ Assert-Check 'Cinema-manage defines adapter format and owns config' (
     $manage.Contains('config/sources.yaml')
 )
 
+$crawlQualitySection = [regex]::Match($crawl, '(?ms)^## Множество качеств[^\r\n]*\r?\n(.*?)(?=^## )').Groups[1].Value
+$preferencesQualitySection = [regex]::Match($preferencesSkill, '(?ms)^### Множество качеств[^\r\n]*\r?\n(.*?)(?=^#{2,3} )').Groups[1].Value
+Assert-OrderedContains 'Cinema-crawl lists the quality set in order' $crawlQualitySection $qualitySet
+Assert-OrderedContains 'Cinema-preferences lists the quality set in order' $preferencesQualitySection $qualitySet
+$releaseTypeSynonyms = @('BDRemux', 'BDISO', 'BDMV', 'COMPLETE.BLURAY', 'BluRay x264', 'WEBRip', 'WEB-DLRip', 'WEB', 'HDRip', 'HC HD-Rip', 'BRRip', 'PDTV', 'DSRip', 'TVRip')
+Assert-ContainsAll 'Cinema-crawl maps release type synonyms' $crawl $releaseTypeSynonyms
+Assert-Check 'Cinema-crawl resolves both axes before IMDb and equates 1080i' (
+    $crawl.Contains('releaseType') -and
+    $crawl.Contains('resolution') -and
+    $crawl.Contains('для каждой оси') -and
+    $crawl.Contains('страницу читай, если какая-то ось не найдена') -and
+    $crawl.Contains('при нескольких токенах вида') -and
+    $crawl.Contains('1080i') -and
+    $crawl.Contains('unverified') -and
+    $crawl.Contains('до запроса к IMDb')
+)
+
 $qualitySection = [regex]::Match($spec, '(?ms)^## Критерии[ \t]*\r?\n(.*?)(?=^## )').Groups[1].Value
-Assert-ContainsAll 'Quality criterion defines ordered scale, threshold and unverified' $qualitySection @(
-    '480p < 720p < 1080p < 2160p', 'minQuality', 'unverified'
+Assert-Check 'Quality criterion defines the quality set and unverified' (
+    $qualitySection.Contains('allowedQualities') -and
+    $qualitySection.Contains('Quality set') -and
+    $qualitySection.Contains('unverified') -and
+    (-not $qualitySection.Contains('minQuality'))
+)
+Assert-Check 'Spec points to the quality set in the crawl contract' (
+    $spec.Contains('cinema-crawl/SKILL.md') -and
+    $spec.Contains('observation-тикете 08')
+)
+$reportReasons = @('вид не разрешён', 'разрешение не разрешено', 'вид или разрешение неизвестны')
+Assert-ContainsAll 'Facade separates three quality rejection reasons' $facade $reportReasons
+Assert-ContainsAll 'Spec separates three quality rejection reasons' $spec $reportReasons
+Assert-Check 'Quality reasons stay in the report, not in the facade' (
+    (-not $spec.Contains('Причина определяется по оси')) -and
+    (-not $facade.Contains('Причина определяется по оси'))
+)
+$glossaryPath = Join-Path $root 'GLOSSARY.md'
+$glossary = if (Test-Path $glossaryPath) { Get-Content -Raw -Encoding UTF8 $glossaryPath } else { '' }
+Assert-ContainsAll 'Glossary defines quality set, release type and resolution' $glossary @('Quality set', 'Release type', 'Resolution')
+Assert-Check 'Glossary drops quality threshold' (-not $glossary.Contains('Quality threshold'))
+$allDocs = @($docs) + @($crawl, $manage, $preferencesSkill, $preferencesExample) + @($adapters | ForEach-Object { Get-Content -Raw -Encoding UTF8 $_.FullName })
+$staleQuality = @('minQuality', 'Quality threshold', 'нижняя граница', 'верхняя граница')
+Assert-Check 'No stale quality threshold or boundaries' (
+    (@($allDocs | Where-Object { $text = $_; @($staleQuality | Where-Object { $text.Contains($_) }).Count -gt 0 })).Count -eq 0
 )
 Assert-Check 'Quality criterion reads name first and runs before IMDb' (
     $qualitySection.Contains('сначала в названии') -and
@@ -214,18 +290,20 @@ Assert-Check 'Quality criterion reads name first and runs before IMDb' (
     $qualitySection.Contains('до запроса к IMDb') -and
     $qualitySection.Contains('Work остаётся открытым')
 )
-Assert-Check 'Cinema-crawl skips the page when the name has a token' (
-    $crawl.Contains('480p < 720p < 1080p < 2160p') -and
+Assert-Check 'Cinema-crawl reads the page only for a missing axis' (
+    $crawl.Contains('для каждой оси') -and
     $crawl.Contains('сначала в названии') -and
     $crawl.Contains('страницу не читай') -and
     $crawl.Contains('до запроса к IMDb')
 )
 Assert-Check 'Facade points to the quality criterion details' (
-    $facade.Contains('Критерий качества (разрешение)')
+    $facade.Contains('Критерий качества (вид и разрешение)')
 )
 $tokenLookupDocs = @($manage) + @($adapters | ForEach-Object { Get-Content -Raw -Encoding UTF8 $_.FullName })
-Assert-Check 'Adapter contract reads name before page' (
-    (@($tokenLookupDocs | Where-Object { -not $_.Contains('сначала искать в `name`') })).Count -eq 0 -and
+Assert-Check 'Adapter contract reads both axes name before page' (
+    (@($tokenLookupDocs | Where-Object {
+        -not ($_.Contains('сначала искать в `name`') -and $_.Contains('releaseType') -and $_.Contains('releaseTypeTokens') -and $_.Contains('resolution'))
+    })).Count -eq 0 -and
     (@($tokenLookupDocs | Where-Object { $_.Contains('приоритет у `page`') })).Count -eq 0
 )
 
@@ -244,10 +322,15 @@ $stale = @('cinema-crawl-source', 'cinema-imdb-lookup', 'cinema-release-triage',
 Assert-Check 'No stale internal names' ((@($docs | Where-Object { $text = $_; @($stale | Where-Object { $text.Contains($_) }).Count -gt 0 })).Count -eq 0)
 Assert-Check 'No stale ratingWeight key' ((@($docs | Where-Object { $_.Contains('ratingWeight') })).Count -eq 0)
 
-$specNames = @([regex]::Matches($spec, 'cinema-[a-z-]+') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+$specNames = @([regex]::Matches($spec, 'cinema-[a-z-]+') | ForEach-Object { $_.Value } | Where-Object { $_ -ne 'cinema-observations' } | Sort-Object -Unique)
 Assert-Check 'Facade and spec agree on internal names' (($names -join ',') -eq ($specNames -join ','))
 
 Assert-Check 'Facade avoids glossary synonyms' ((-not $facade.Contains('фильтр')) -and (-not $facade.Contains('отзыв')))
+
+$observationTicketPath = Join-Path $root '.scratch/cinema-observations/issues/08-quality-range-and-release-types.md'
+$observationTicket = if (Test-Path $observationTicketPath) { Get-Content -Raw -Encoding UTF8 $observationTicketPath } else { '' }
+Assert-OrderedContains 'Observation ticket records the quality set in order' $observationTicket $qualitySet
+Assert-Check 'Observation ticket is done' ([regex]::IsMatch($observationTicket, '(?m)^Status:\s*done\s*$'))
 
 if ($failures.Count -gt 0) {
     Write-Host ("{0} check(s) failed." -f $failures.Count)
